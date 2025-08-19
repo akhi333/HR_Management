@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Management App Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/weekday.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dayjs@1/plugin/weekOfYear.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .schedule-card, .staff-card { transition: all 0.2s ease-in-out; }
+        .dragging { opacity: 0.5; transform: scale(1.05); }
+        .drop-target { background-color: #e0f2fe !important; border: 2px dashed #0284c7; }
+        .tab-btn.active-tab { border-color: #2563eb; color: #2563eb; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <header class="bg-white shadow-md p-4 flex justify-between items-center z-10">
+                <h1 class="text-2xl font-bold text-gray-900">HR & Operations Dashboard</h1>
+                <div class="flex items-center space-x-4">
+                    <div class="text-sm font-medium"><span id="current-date"></span></div>
+                    <div class="relative">
+                        <svg class="w-6 h-6 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                        <span class="absolute top-0 right-0 block h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span>
+                    </div>
+                    <img src="https://placehold.co/40x40/cbd5e0/475569?text=A" alt="Admin" class="w-10 h-10 rounded-full">
+                </div>
+            </header>
+
+            <!-- Tab Navigation -->
+            <div class="bg-white border-b border-gray-200">
+                <nav class="flex -mb-px px-4" id="main-tabs">
+                    <a href="#" class="tab-btn active-tab py-4 px-6 border-b-2 font-semibold" data-tab="admin-dashboard">Scheduling</a>
+                    <a href="#" class="tab-btn py-4 px-6 text-gray-500 hover:text-blue-600 border-b-2 border-transparent font-semibold" data-tab="financials">Financials</a>
+                    <a href="#" class="tab-btn py-4 px-6 text-gray-500 hover:text-blue-600 border-b-2 border-transparent font-semibold" data-tab="staff-app">Staff App View</a>
+                </nav>
+            </div>
+
+            <!-- Content Area -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <!-- Admin Dashboard View -->
+                <div id="admin-dashboard" class="tab-content">
+                    <div class="flex flex-col lg:flex-row gap-6">
+                        <!-- Left Panel: Staff List -->
+                        <div class="w-full lg:w-1/3 xl:w-1/4 bg-white p-4 rounded-lg shadow">
+                            <h2 class="text-lg font-bold mb-4">Available Staff</h2>
+                            <div class="mb-4">
+                                <input type="text" placeholder="Search staff..." class="w-full p-2 border rounded-md focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div class="space-y-3 overflow-y-auto" style="max-height: calc(100vh - 250px);" id="staff-list">
+                                <!-- Staff cards will be injected here -->
+                            </div>
+                        </div>
+
+                        <!-- Right Panel: Schedule -->
+                        <div class="w-full lg:w-2/3 xl:w-3/4">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-lg font-bold">This Week's Schedule</h2>
+                                <div class="flex items-center space-x-2">
+                                    <button class="p-2 rounded-md hover:bg-gray-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg></button>
+                                    <span class="font-semibold text-sm">August 19 - 25, 2025</span>
+                                    <button class="p-2 rounded-md hover:bg-gray-200"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" id="schedule-grid">
+                                <!-- Schedule cards will be injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Financials View -->
+                <div id="financials" class="tab-content hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Payroll Section -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-xl font-bold">Payroll Management</h2>
+                                <button class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Run Payroll</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="bg-gray-50 text-xs text-gray-700 uppercase">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3">Staff Name</th>
+                                            <th scope="col" class="px-4 py-3">Hours</th>
+                                            <th scope="col" class="px-4 py-3">Net Pay</th>
+                                            <th scope="col" class="px-4 py-3">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="payroll-table">
+                                        <!-- Payroll rows will be injected here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <!-- Client Invoicing Section -->
+                        <div class="bg-white p-6 rounded-lg shadow">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-xl font-bold">Client Invoicing</h2>
+                                <button class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700">Generate Invoices</button>
+                            </div>
+                             <div class="overflow-x-auto">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="bg-gray-50 text-xs text-gray-700 uppercase">
+                                        <tr>
+                                            <th scope="col" class="px-4 py-3">Client</th>
+                                            <th scope="col" class="px-4 py-3">Amount</th>
+                                            <th scope="col" class="px-4 py-3">Status</th>
+                                            <th scope="col" class="px-4 py-3">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="invoicing-table">
+                                        <!-- Invoice rows will be injected here -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Staff App View -->
+                <div id="staff-app" class="tab-content hidden">
+                    <div class="flex justify-center">
+                        <div class="w-full max-w-sm mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden" style="height: 700px;">
+                            <div class="bg-gray-900 text-white p-3 flex justify-between items-center">
+                                <span id="phone-time">9:41 AM</span>
+                                <div>
+                                    <svg class="inline w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M17.657 3.657a.5.5 0 00-.707-.707l-1.414 1.414a.5.5 0 00.707.707l1.414-1.414zM10 18a.5.5 0 00.5-.5V1a.5.5 0 00-1 0v16.5a.5.5 0 00.5.5zM3.05 4.364a.5.5 0 10.707-.707L2.343 2.243a.5.5 0 00-.707.707l1.414 1.414zM16.95 15.636a.5.5 0 10-.707.707l1.414 1.414a.5.5 0 00.707-.707l-1.414-1.414zM18 10a.5.5 0 00-.5-.5h-17a.5.5 0 000 1h17a.5.5 0 00-.5-.5zM4.364 16.95a.5.5 0 10-.707-.707L2.243 17.657a.5.5 0 10.707.707l1.414-1.414z"></path></svg>
+                                    <svg class="inline w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M17.293 3.293a1 1 0 011.414 1.414l-13 13a1 1 0 01-1.414-1.414l13-13z" clip-rule="evenodd"></path></svg>
+                                    <svg class="inline w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M18 9.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM13 9.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM8 9.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM3 9.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"></path></svg>
+                                </div>
+                            </div>
+                            <div class="flex flex-col h-full">
+                                <div class="flex-1 p-6 bg-gray-50">
+                                    <div class="text-center mb-6">
+                                        <img src="https://placehold.co/80x80/93c5fd/1e3a8a?text=SP" alt="Staff Profile" class="w-20 h-20 rounded-full mx-auto mb-2 border-4 border-white shadow-lg">
+                                        <h2 class="font-bold text-xl">Priya Sharma</h2>
+                                        <p class="text-gray-500 text-sm">Housekeeping Staff</p>
+                                    </div>
+
+                                    <div id="staff-app-content">
+                                        <div id="next-shift-view">
+                                            <h3 class="font-semibold text-center text-gray-600 mb-2">Your Next Shift</h3>
+                                            <div class="bg-white p-4 rounded-lg shadow-md border border-gray-200">
+                                                <p class="font-bold text-lg">Apollo Hospital</p>
+                                                <p class="text-gray-500">Jubilee Hills, Hyderabad</p>
+                                                <p class="font-semibold text-blue-600 mt-2">Today, 2:00 PM - 10:00 PM</p>
+                                            </div>
+                                            <button id="check-in-btn" class="w-full mt-6 bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-all">
+                                                Check-In (Not in Range)
+                                            </button>
+                                            <p class="text-center text-xs text-gray-400 mt-2">You must be near the location to check in.</p>
+                                        </div>
+                                        <div id="checked-in-view" class="hidden">
+                                            <h3 class="font-semibold text-center text-green-600 mb-2">You are On Shift</h3>
+                                            <div class="bg-white p-4 rounded-lg shadow-md border border-green-300">
+                                                <p class="font-bold text-lg">Apollo Hospital</p>
+                                                <p class="text-gray-500">Checked in at: 1:58 PM</p>
+                                                <p class="font-semibold text-green-600 mt-2">Shift ends at 10:00 PM</p>
+                                            </div>
+                                            <button id="check-out-btn" class="w-full mt-6 bg-red-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-red-700 transition-all">
+                                                Check-Out
+                                            </button>
+                                            <button class="w-full mt-3 bg-gray-200 text-gray-700 font-bold py-3 rounded-xl hover:bg-gray-300 transition-all">
+                                                Report Incident
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="bg-white border-t p-2 flex justify-around">
+                                    <button class="p-2 text-blue-600 rounded-md"><svg class="w-7 h-7 mx-auto" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path></svg><span class="text-xs">Home</span></button>
+                                    <button class="p-2 text-gray-500 rounded-md"><svg class="w-7 h-7 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg><span class="text-xs">Schedule</span></button>
+                                    <button class="p-2 text-gray-500 rounded-md relative"><svg class="w-7 h-7 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg><span class="text-xs">Messages</span><span class="absolute top-1 right-3 block h-2 w-2 rounded-full bg-red-500 ring-2 ring-white"></span></button>
+                                    <button class="p-2 text-gray-500 rounded-md"><svg class="w-7 h-7 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg><span class="text-xs">Profile</span></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        dayjs.extend(window.dayjs_plugin_weekday);
+        dayjs.extend(window.dayjs_plugin_weekOfYear);
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Mock Data
+            const staffData = [
+                { id: 1, name: 'Ravi Kumar', skill: 'Security', payType: 'hourly', rate: 150, status: 'available', img: 'RK' },
+                { id: 2, name: 'Priya Sharma', skill: 'Housekeeping', payType: 'fixed', rate: 25000, status: 'available', img: 'PS' },
+                { id: 3, name: 'Amit Singh', skill: 'Maintenance', payType: 'hourly', rate: 200, status: 'on-shift', img: 'AS' },
+                { id: 4, name: 'Sunita Devi', skill: 'Housekeeping', payType: 'hourly', rate: 120, status: 'available', img: 'SD' },
+                { id: 5, name: 'Vikram Rathore', skill: 'Valet', payType: 'hourly', rate: 180, status: 'available', img: 'VR' },
+                { id: 6, name: 'Anjali Mehta', skill: 'Security', payType: 'fixed', rate: 30000, status: 'available', img: 'AM' },
+                { id: 7, name: 'Sanjay Verma', skill: 'Maintenance', payType: 'hourly', rate: 200, status: 'available', img: 'SV' },
+                { id: 8, name: 'Deepika Rao', skill: 'Housekeeping', payType: 'hourly', rate: 120, status: 'on-shift', img: 'DR' },
+            ];
+
+            const scheduleData = [
+                { id: 101, client: 'Apollo Hospital', service: 'Security', required: 5, assigned: [3], contractValue: 50000 },
+                { id: 102, client: 'Inorbit Mall', service: 'Housekeeping', required: 8, assigned: [8], contractValue: 75000 },
+                { id: 103, client: 'Taj Krishna Hotel', service: 'Valet', required: 4, assigned: [], contractValue: 40000 },
+                { id: 104, client: 'GVK One Mall', service: 'Security', required: 10, assigned: [], contractValue: 90000 },
+                { id: 105, client: 'KIMS Hospital', service: 'Maintenance', required: 3, assigned: [], contractValue: 35000 },
+            ];
+
+            const staffList = document.getElementById('staff-list');
+            const scheduleGrid = document.getElementById('schedule-grid');
+            const payrollTable = document.getElementById('payroll-table');
+            const invoicingTable = document.getElementById('invoicing-table');
+
+            // --- RENDER FUNCTIONS ---
+            function renderStaff() {
+                staffList.innerHTML = '';
+                staffData.forEach(staff => {
+                    const statusClass = staff.status === 'available' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800';
+                    const draggable = staff.status === 'available' ? 'true' : 'false';
+                    const cursorClass = staff.status === 'available' ? 'cursor-grab' : 'cursor-not-allowed';
+                    
+                    const staffCard = document.createElement('div');
+                    staffCard.className = `staff-card flex items-center p-3 bg-gray-50 rounded-lg border border-gray-200 hover:shadow-md ${cursorClass}`;
+                    staffCard.setAttribute('draggable', draggable);
+                    staffCard.dataset.staffId = staff.id;
+                    
+                    staffCard.innerHTML = `
+                        <div class="w-10 h-10 rounded-full bg-blue-200 text-blue-800 font-bold flex items-center justify-center mr-3">${staff.img}</div>
+                        <div class="flex-1">
+                            <p class="font-semibold">${staff.name}</p>
+                            <p class="text-sm text-gray-500">${staff.skill}</p>
+                        </div>
+                        <span class="text-xs font-medium px-2 py-1 rounded-full ${statusClass}">${staff.status}</span>
+                    `;
+                    staffList.appendChild(staffCard);
+                });
+                addDragListeners();
+            }
+
+            function renderSchedule() {
+                scheduleGrid.innerHTML = '';
+                scheduleData.forEach(job => {
+                    const progress = (job.assigned.length / job.required) * 100;
+                    const isFull = job.assigned.length >= job.required;
+                    const progressBg = isFull ? 'bg-green-500' : 'bg-blue-500';
+
+                    const scheduleCard = document.createElement('div');
+                    scheduleCard.className = `schedule-card bg-white p-4 rounded-lg shadow border border-gray-200 flex flex-col`;
+                    scheduleCard.dataset.jobId = job.id;
+
+                    let assignedHtml = '<div class="text-sm text-gray-400 italic">No staff assigned</div>';
+                    if (job.assigned.length > 0) {
+                        assignedHtml = job.assigned.map(staffId => {
+                            const staff = staffData.find(s => s.id === staffId);
+                            return `<div class="flex items-center text-sm text-gray-700 mt-1">
+                                        <div class="w-5 h-5 text-xs rounded-full bg-gray-200 text-gray-700 font-bold flex items-center justify-center mr-2">${staff.img}</div>
+                                        ${staff.name}
+                                    </div>`;
+                        }).join('');
+                    }
+
+                    scheduleCard.innerHTML = `
+                        <div>
+                            <p class="font-bold text-md">${job.client}</p>
+                            <p class="text-sm text-gray-500 mb-2">${job.service}</p>
+                            <div class="flex justify-between items-center text-sm mb-2">
+                                <span>Staff</span>
+                                <span class="font-semibold">${job.assigned.length} / ${job.required}</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2 mb-3">
+                                <div class="${progressBg} h-2 rounded-full" style="width: ${progress}%"></div>
+                            </div>
+                            <h4 class="text-xs font-semibold text-gray-500 mb-1">ASSIGNED</h4>
+                            <div class="assigned-staff-list space-y-1">${assignedHtml}</div>
+                        </div>
+                    `;
+                    scheduleGrid.appendChild(scheduleCard);
+                });
+                addDropListeners();
+            }
+
+            function renderFinancials() {
+                payrollTable.innerHTML = '';
+                staffData.forEach(staff => {
+                    // Simulate hours worked for demo
+                    const regularHours = staff.status === 'on-shift' ? 40 : 0;
+                    const overtimeHours = staff.status === 'on-shift' ? 5 : 0;
+                    let netPay = 0;
+
+                    if (staff.payType === 'hourly') {
+                        const regularPay = regularHours * staff.rate;
+                        const overtimePay = overtimeHours * (staff.rate * 1.5);
+                        netPay = regularPay + overtimePay;
+                    } else { // fixed
+                        netPay = staff.rate / 4; // weekly pay for demo
+                    }
+                    
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white border-b';
+                    row.innerHTML = `
+                        <td class="px-4 py-3 font-medium text-gray-900">${staff.name}</td>
+                        <td class="px-4 py-3">${regularHours + overtimeHours} <span class="text-gray-500 text-xs">(${overtimeHours} OT)</span></td>
+                        <td class="px-4 py-3 font-bold">₹${netPay.toLocaleString('en-IN')}</td>
+                        <td class="px-4 py-3"><a href="#" class="text-blue-600 hover:underline">View</a></td>
+                    `;
+                    payrollTable.appendChild(row);
+                });
+
+                invoicingTable.innerHTML = '';
+                const statuses = ['Paid', 'Unpaid', 'Overdue'];
+                const statusColors = {
+                    'Paid': 'bg-green-100 text-green-800',
+                    'Unpaid': 'bg-yellow-100 text-yellow-800',
+                    'Overdue': 'bg-red-100 text-red-800'
+                };
+                scheduleData.forEach((job, index) => {
+                    const status = statuses[index % 3];
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white border-b';
+                    row.innerHTML = `
+                        <td class="px-4 py-3 font-medium text-gray-900">${job.client}</td>
+                        <td class="px-4 py-3 font-bold">₹${job.contractValue.toLocaleString('en-IN')}</td>
+                        <td class="px-4 py-3"><span class="px-2 py-1 text-xs font-medium rounded-full ${statusColors[status]}">${status}</span></td>
+                        <td class="px-4 py-3"><a href="#" class="text-blue-600 hover:underline">View</a></td>
+                    `;
+                    invoicingTable.appendChild(row);
+                });
+            }
+
+            // --- DRAG & DROP LOGIC ---
+            let draggedStaffId = null;
+
+            function addDragListeners() {
+                document.querySelectorAll('.staff-card[draggable="true"]').forEach(card => {
+                    card.addEventListener('dragstart', (e) => {
+                        draggedStaffId = e.target.closest('.staff-card').dataset.staffId;
+                        e.target.closest('.staff-card').classList.add('dragging');
+                    });
+                    card.addEventListener('dragend', (e) => {
+                        e.target.closest('.staff-card').classList.remove('dragging');
+                        draggedStaffId = null;
+                    });
+                });
+            }
+
+            function addDropListeners() {
+                document.querySelectorAll('.schedule-card').forEach(card => {
+                    card.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        const job = scheduleData.find(j => j.id == card.dataset.jobId);
+                        if (job && job.assigned.length < job.required) {
+                            card.classList.add('drop-target');
+                        }
+                    });
+                    card.addEventListener('dragleave', (e) => {
+                        card.classList.remove('drop-target');
+                    });
+                    card.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        card.classList.remove('drop-target');
+                        if (draggedStaffId) {
+                            const jobId = card.dataset.jobId;
+                            const staffId = parseInt(draggedStaffId);
+                            
+                            const job = scheduleData.find(j => j.id == jobId);
+                            const staff = staffData.find(s => s.id == staffId);
+
+                            if (job && staff && job.assigned.length < job.required && !job.assigned.includes(staffId)) {
+                                job.assigned.push(staffId);
+                                staff.status = 'on-shift';
+                                renderAll();
+                            }
+                        }
+                    });
+                });
+            }
+
+            // --- TAB SWITCHING ---
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('active-tab');
+                        btn.classList.add('text-gray-500', 'border-transparent');
+                    });
+                    e.target.classList.add('active-tab');
+                    e.target.classList.remove('text-gray-500', 'border-transparent');
+
+                    const tabId = e.target.dataset.tab;
+                    tabContents.forEach(content => {
+                        content.id === tabId ? content.classList.remove('hidden') : content.classList.add('hidden');
+                    });
+                });
+            });
+
+            // --- STAFF APP SIMULATION ---
+            const checkInBtn = document.getElementById('check-in-btn');
+            const checkOutBtn = document.getElementById('check-out-btn');
+            const nextShiftView = document.getElementById('next-shift-view');
+            const checkedInView = document.getElementById('checked-in-view');
+
+            setTimeout(() => {
+                checkInBtn.disabled = false;
+                checkInBtn.textContent = 'Check-In';
+                checkInBtn.classList.remove('disabled:bg-gray-400');
+            }, 3000);
+
+            checkInBtn.addEventListener('click', () => {
+                if (!checkInBtn.disabled) {
+                    nextShiftView.classList.add('hidden');
+                    checkedInView.classList.remove('hidden');
+                }
+            });
+
+            checkOutBtn.addEventListener('click', () => {
+                nextShiftView.classList.remove('hidden');
+                checkedInView.classList.add('hidden');
+            });
+            
+            // --- DATE & TIME ---
+            function updateTime() {
+                document.getElementById('current-date').textContent = dayjs().format('dddd, MMMM D, YYYY');
+                document.getElementById('phone-time').textContent = dayjs().format('h:mm A');
+            }
+
+            // --- INITIAL RENDER ---
+            function renderAll() {
+                renderStaff();
+                renderSchedule();
+                renderFinancials();
+            }
+            
+            updateTime();
+            setInterval(updateTime, 1000);
+            renderAll();
+        });
+    </script>
+</body>
+</html>
